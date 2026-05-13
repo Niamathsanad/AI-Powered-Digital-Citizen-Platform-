@@ -1,0 +1,11 @@
+{
+  "name": "afghan-stack",
+  "version": 2,
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "installCommand": "npm install --legacy-peer-deps",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "https://afghan-stack-api.onrender.com"
+  }
+}
