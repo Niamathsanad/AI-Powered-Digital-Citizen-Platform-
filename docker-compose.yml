@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14-alpine
+    container_name: afghan-platform-postgres
+    environment:
+      POSTGRES_USER: afghan_user
+      POSTGRES_PASSWORD: afghan_password
+      POSTGRES_DB: afghan_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - afghan-network
+
+  # MongoDB Database
+  mongodb:
+    image: mongo:6
+    container_name: afghan-platform-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin_password
+      MONGO_INITDB_DATABASE: afghan_platform
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - afghan-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: afghan-platform-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - afghan-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: afghan-platform-backend
+    environment:
+      DATABASE_URL: postgresql://afghan_user:afghan_password@postgres:5432/afghan_platform
+      MONGODB_URL: mongodb://admin:admin_password@mongodb:27017/afghan_platform
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./uploads:/app/uploads
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    networks:
+      - afghan-network
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: afghan-platform-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - afghan-network
+    command: npm run dev
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  redis_data:
+
+networks:
+  afghan-network:
+    driver: bridge
